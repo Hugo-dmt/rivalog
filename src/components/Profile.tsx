@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../store';
 import { sendFriendRequest, acceptFriendRequest, rejectFriendRequest, createGroup } from '../services/userService';
+import { updatePseudo } from '../services/authService';
 import { motion } from 'motion/react';
-import { UserPlus, Check, X, Users, Plus } from 'lucide-react';
+import { UserPlus, Check, X, Users, Plus, Edit2 } from 'lucide-react';
 
 export default function Profile() {
   const { user, friends, friendRequests, groups, language } = useAppStore();
@@ -10,6 +11,8 @@ export default function Profile() {
   const [groupName, setGroupName] = useState('');
   const [selectedFriends, setSelectedFriends] = useState<string[]>([]);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [isEditingPseudo, setIsEditingPseudo] = useState(false);
+  const [newPseudo, setNewPseudo] = useState(user?.pseudo || '');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -25,6 +28,22 @@ export default function Profile() {
     selectFriends: language === 'fr' ? 'Sélectionner des amis' : 'Select Friends',
     create: language === 'fr' ? 'Créer' : 'Create',
     cancel: language === 'fr' ? 'Annuler' : 'Cancel',
+    editPseudo: language === 'fr' ? 'Modifier le pseudo' : 'Edit Pseudo',
+    save: language === 'fr' ? 'Enregistrer' : 'Save',
+  };
+
+  const handleUpdatePseudo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !newPseudo || newPseudo === user.pseudo) {
+      setIsEditingPseudo(false);
+      return;
+    }
+    try {
+      await updatePseudo(user.uid, newPseudo);
+      setIsEditingPseudo(false);
+    } catch (err: any) {
+      setError(err.message);
+    }
   };
 
   const handleAddFriend = async (e: React.FormEvent) => {
@@ -60,6 +79,39 @@ export default function Profile() {
 
   return (
     <div className="space-y-8">
+      {/* User Info & Pseudo Edit */}
+      <section className="bg-surface text-white p-6 rounded-[32px] shadow-lg">
+        <div className="flex items-center gap-4">
+          <div className={`w-16 h-16 rounded-2xl ${user.avatarColor} flex items-center justify-center text-2xl font-black shadow-inner`}>
+            {user.pseudo.substring(0, 2).toUpperCase()}
+          </div>
+          <div className="flex-1 min-w-0">
+            {isEditingPseudo ? (
+              <form onSubmit={handleUpdatePseudo} className="flex gap-2">
+                <input
+                  type="text"
+                  value={newPseudo}
+                  onChange={e => setNewPseudo(e.target.value)}
+                  className="bg-white/10 rounded-xl px-3 py-1 font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal/50 w-full"
+                  autoFocus
+                />
+                <button type="submit" className="bg-teal p-2 rounded-xl">
+                  <Check className="w-4 h-4" />
+                </button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-black truncate">{user.pseudo}</h2>
+                <button onClick={() => { setNewPseudo(user.pseudo); setIsEditingPseudo(true); }} className="p-1 text-white/40 hover:text-white transition-colors">
+                  <Edit2 className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+            <p className="text-teal font-mono font-bold tracking-wider opacity-80">#{user.discriminator}</p>
+          </div>
+        </div>
+      </section>
+
       {/* Add Friend */}
       <section className="bg-white p-6 rounded-[32px] shadow-sm border border-gray-100">
         <h3 className="font-bold text-lg mb-4 flex items-center gap-2">

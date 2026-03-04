@@ -6,7 +6,7 @@ import {
   signOut,
   onAuthStateChanged
 } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../lib/firebase';
 import { useAppStore } from '../store';
 import { createProfile, subscribeToUser, subscribeToFriendRequests, subscribeToGroups, getUsers } from './userService';
@@ -29,13 +29,24 @@ export const loginWithGoogle = async () => {
     const docSnap = await getDoc(docRef);
 
     if (!docSnap.exists()) {
-      // Create profile with default pseudo from email
-      await createProfile(user.uid, user.email || '', user.displayName || 'User');
+      // We return the user so the UI can prompt for a pseudo
+      return { user, needsProfile: true };
     }
+    return { user, needsProfile: false };
   } catch (error) {
     console.error("Google Login Error", error);
     throw error;
   }
+};
+
+export const completeGoogleProfile = async (uid: string, email: string, pseudo: string) => {
+  return await createProfile(uid, email, pseudo);
+};
+
+export const updatePseudo = async (uid: string, newPseudo: string) => {
+  if (!db) return;
+  const docRef = doc(db, 'users', uid);
+  await updateDoc(docRef, { pseudo: newPseudo });
 };
 
 export const registerWithEmail = async (email: string, password: string, pseudo: string) => {
