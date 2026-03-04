@@ -1,0 +1,5 @@
+{
+  "name": "ScoreKeeper",
+  "description": "A mobile-first scorekeeping app for real-world games like Darts, Pétanque, Mölkky, and more.",
+  "requestFramePermissions": []
+}
