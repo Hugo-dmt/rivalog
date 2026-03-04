@@ -19,6 +19,7 @@ import { User, FriendRequest, Group } from '../store';
 // --- User Profile ---
 
 export const createProfile = async (uid: string, email: string, pseudo: string) => {
+  if (!db) return;
   const discriminator = Math.floor(1000 + Math.random() * 9000).toString();
   const avatarColor = `bg-${['red','blue','green','yellow','purple','pink','indigo','orange'][Math.floor(Math.random()*8)]}-500`;
   
@@ -36,6 +37,7 @@ export const createProfile = async (uid: string, email: string, pseudo: string) 
 };
 
 export const getUserProfile = async (uid: string): Promise<User | null> => {
+  if (!db) return null;
   const docRef = doc(db, 'users', uid);
   const docSnap = await getDoc(docRef);
   if (docSnap.exists()) {
@@ -47,6 +49,7 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
 // --- Friends ---
 
 export const sendFriendRequest = async (fromUser: User, targetPseudoTag: string) => {
+  if (!db) return;
   const [pseudo, discriminator] = targetPseudoTag.split('#');
   if (!pseudo || !discriminator) throw new Error('Invalid format. Use Pseudo#1234');
 
@@ -90,6 +93,7 @@ export const sendFriendRequest = async (fromUser: User, targetPseudoTag: string)
 };
 
 export const acceptFriendRequest = async (requestId: string, fromUid: string, toUid: string) => {
+  if (!db) return;
   // Add to both friends lists
   await updateDoc(doc(db, 'users', fromUid), {
     friends: arrayUnion(toUid)
@@ -103,12 +107,14 @@ export const acceptFriendRequest = async (requestId: string, fromUid: string, to
 };
 
 export const rejectFriendRequest = async (requestId: string) => {
+  if (!db) return;
   await deleteDoc(doc(db, 'friendRequests', requestId));
 };
 
 // --- Groups ---
 
 export const createGroup = async (name: string, ownerUid: string, memberUids: string[]) => {
+  if (!db) return;
   const groupRef = await addDoc(collection(db, 'groups'), {
     name,
     ownerId: ownerUid,
@@ -118,7 +124,7 @@ export const createGroup = async (name: string, ownerUid: string, memberUids: st
 };
 
 export const getUsers = async (uids: string[]): Promise<User[]> => {
-  if (uids.length === 0) return [];
+  if (!db || uids.length === 0) return [];
   // Firestore 'in' query is limited to 10 (or 30). For safety, let's fetch individually or in batches.
   // For now, simple Promise.all
   const promises = uids.map(uid => getDoc(doc(db, 'users', uid)));
@@ -129,6 +135,7 @@ export const getUsers = async (uids: string[]): Promise<User[]> => {
 // --- Listeners ---
 
 export const subscribeToUser = (uid: string, callback: (user: User | null) => void) => {
+  if (!db) return () => {};
   return onSnapshot(doc(db, 'users', uid), (doc) => {
     if (doc.exists()) callback(doc.data() as User);
     else callback(null);
@@ -136,6 +143,7 @@ export const subscribeToUser = (uid: string, callback: (user: User | null) => vo
 };
 
 export const subscribeToFriendRequests = (uid: string, callback: (reqs: FriendRequest[]) => void) => {
+  if (!db) return () => {};
   const q = query(collection(db, 'friendRequests'), where('toUid', '==', uid));
   return onSnapshot(q, (snapshot) => {
     const reqs = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as FriendRequest));
@@ -144,6 +152,7 @@ export const subscribeToFriendRequests = (uid: string, callback: (reqs: FriendRe
 };
 
 export const subscribeToGroups = (uid: string, callback: (groups: Group[]) => void) => {
+  if (!db) return () => {};
   const q = query(collection(db, 'groups'), where('members', 'array-contains', uid));
   return onSnapshot(q, (snapshot) => {
     const groups = snapshot.docs.map(d => ({ id: d.id, ...d.data() } as Group));

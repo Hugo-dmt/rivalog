@@ -1,5 +1,4 @@
 import { 
-  getAuth, 
   signInWithPopup, 
   GoogleAuthProvider, 
   createUserWithEmailAndPassword, 
@@ -7,13 +6,12 @@ import {
   signOut,
   onAuthStateChanged
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 import { useAppStore } from '../store';
 import { createProfile, subscribeToUser, subscribeToFriendRequests, subscribeToGroups, getUsers } from './userService';
 import { fetchUserMatches } from './dataService';
 
-const auth = getAuth();
 const googleProvider = new GoogleAuthProvider();
 
 let unsubscribeUser: (() => void) | null = null;
@@ -21,6 +19,7 @@ let unsubscribeRequests: (() => void) | null = null;
 let unsubscribeGroups: (() => void) | null = null;
 
 export const loginWithGoogle = async () => {
+  if (!auth || !db) return;
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
@@ -40,6 +39,7 @@ export const loginWithGoogle = async () => {
 };
 
 export const registerWithEmail = async (email: string, password: string, pseudo: string) => {
+  if (!auth) return;
   try {
     const result = await createUserWithEmailAndPassword(auth, email, password);
     await createProfile(result.user.uid, email, pseudo);
@@ -50,6 +50,7 @@ export const registerWithEmail = async (email: string, password: string, pseudo:
 };
 
 export const loginWithEmail = async (email: string, password: string) => {
+  if (!auth) return;
   try {
     await signInWithEmailAndPassword(auth, email, password);
   } catch (error) {
@@ -59,12 +60,14 @@ export const loginWithEmail = async (email: string, password: string) => {
 };
 
 export const logout = async () => {
+  if (!auth) return;
   await signOut(auth);
   useAppStore.getState().setUser(null);
 };
 
 // Auth Listener
 export const initAuthListener = () => {
+  if (!auth) return;
   onAuthStateChanged(auth, async (user) => {
     if (user) {
       // Subscribe to user profile

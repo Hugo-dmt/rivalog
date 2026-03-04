@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "pseudo": { "type": "string" },
+        "discriminator": { "type": "string" },
+        "avatarColor": { "type": "string" },
+        "friends": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["uid", "email", "pseudo", "discriminator"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "A request to become friends",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string" },
+        "fromPseudo": { "type": "string" },
+        "fromDiscriminator": { "type": "string" },
+        "toUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["fromUid", "toUid", "status", "timestamp"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "A group of users",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "ownerId", "members"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "A recorded game match",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "gameTypeId": { "type": "string" },
+        "date": { "type": "string" },
+        "players": { "type": "array" },
+        "isFinished": { "type": "boolean" },
+        "rounds": { "type": "number" },
+        "winnerId": { "type": "string" },
+        "userIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "gameTypeId", "date", "players", "isFinished", "userIds"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/friendRequests/{requestId}": {
+      "schema": "FriendRequest",
+      "description": "Friend requests"
+    },
+    "/groups/{groupId}": {
+      "schema": "Group",
+      "description": "User groups"
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Match history"
+    }
+  }
+}

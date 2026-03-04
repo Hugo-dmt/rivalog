@@ -12,6 +12,7 @@ import { db } from '../lib/firebase';
 import { Match, Player } from '../store';
 
 export const saveMatchToFirestore = async (match: Match, players: Player[]) => {
+  if (!db) return;
   // Extract user IDs involved in this match
   const userIds = match.players
     .map(mp => players.find(p => p.id === mp.playerId)?.linkedUserId)
@@ -34,6 +35,7 @@ export const saveMatchToFirestore = async (match: Match, players: Player[]) => {
 };
 
 export const deleteMatchFromFirestore = async (matchId: string) => {
+  if (!db) return;
   try {
     await deleteDoc(doc(db, 'matches', matchId));
   } catch (error) {
@@ -42,6 +44,7 @@ export const deleteMatchFromFirestore = async (matchId: string) => {
 };
 
 export const fetchUserMatches = async (userId: string): Promise<Match[]> => {
+  if (!db) return [];
   try {
     const q = query(collection(db, 'matches'), where('userIds', 'array-contains', userId));
     const snapshot = await getDocs(q);
